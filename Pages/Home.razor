@@ -1,0 +1,91 @@
+﻿@page "/"
+@inject BlazzorDbzPersonagem.Services.DragonBallService DbzService
+
+<h3>BlazzorDbzPersonagem</h3>
+
+<div class="mb-3" style="max-width:360px;">
+    <label for="idInput" class="form-label">Digite o ID do personagem</label>
+    <input id="idInput" type="number" class="form-control" @bind="characterId" min="1" />
+</div>
+
+<button class="btn btn-primary" @onclick="LoadCharacter" disabled="@isLoading">Buscar</button>
+
+@if (isLoading)
+{
+    <div class="mt-3">Carregando...</div>
+}
+else if (loadError is not null)
+{
+    <div class="alert alert-danger mt-3">@loadError</div>
+}
+else if (character is not null)
+{
+    <div class="card mt-3" style="max-width:700px;">
+        <div class="card-body">
+            <h5 class="card-title">@character.Name</h5>
+            <h6 class="card-subtitle mb-2 text-muted">Planeta: @character.Planet</h6>
+
+            <div class="mt-3">
+                <strong>Transformações:</strong>
+                @if (character.Transformations.Count == 0)
+                {
+                    <div><em>Não foram encontradas transformações.</em></div>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var t in character.Transformations)
+                        {
+                            <li>@t</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int characterId = 1;
+    private bool isLoading = false;
+    private string? loadError;
+    private BlazzorDbzPersonagem.Models.CharacterDto? character;
+
+    private async Task LoadCharacter()
+    {
+        loadError = null;
+        character = null;
+
+        if (characterId <= 0)
+        {
+            loadError = "Informe um ID válido (maior que zero).";
+            return;
+        }
+
+        try
+        {
+            isLoading = true;
+            var result = await DbzService.GetCharacterAsync(characterId);
+            if (result == null)
+            {
+                loadError = $"Personagem com ID {characterId} não encontrado.";
+            }
+            else
+            {
+                character = result;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Erro de rede ao chamar a API. Verifique sua conexão ou se a API está online.";
+        }
+        catch (Exception ex)
+        {
+            loadError = $"Erro inesperado: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
